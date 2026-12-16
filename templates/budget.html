@@ -12,6 +12,7 @@
     <section class="lg:col-span-1 rounded-xl border border-slate-700 bg-slate-800 p-6 h-fit shadow-sm">
         <h2 class="text-lg font-bold mb-4 text-brand border-b border-slate-700 pb-2">Set Budget Limit</h2>
         <form method="post" action="{{ url_for('budget') }}" id="budgetForm" class="space-y-4">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1.5">Category</label>
                 <select name="category" id="categoryInput" class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2 text-slate-100 focus:border-brand focus:outline-none transition text-sm">
@@ -48,6 +49,7 @@
                     <div class="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button onclick="editBudget('{{ b.category }}', '{{ b.limit }}')" class="text-slate-400 hover:text-brand text-sm font-medium transition">Edit</button>
                         <form method="post" action="{{ url_for('delete_budget', id=b.id) }}" onsubmit="return confirm('Delete budget for {{ b.category }}?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                             <button class="text-slate-400 hover:text-rose-400 text-sm font-medium transition">Delete</button>
                         </form>
                     </div>
