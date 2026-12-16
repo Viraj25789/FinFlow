@@ -68,6 +68,10 @@ class FinFlowHelperTests(unittest.TestCase):
             self.assertEqual(response.status_code, 302, path)
             self.assertIn("/login", response.headers["Location"])
 
+    def test_logout_requires_post(self):
+        response = app.test_client().get('/logout')
+        self.assertEqual(response.status_code, 405)
+
     def test_post_without_csrf_token_is_rejected(self):
         response = app.test_client().post('/login', data={
             "username": "nobody", "password": "wrong-password"
