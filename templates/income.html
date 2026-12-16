@@ -33,6 +33,7 @@
         <section class="rounded-xl border border-emerald-500/30 bg-slate-800 p-6 shadow-sm sticky top-24">
             <h2 class="text-lg font-bold mb-4 text-emerald-400 border-b border-slate-700 pb-2">Record Income</h2>
             <form method="post" action="{{ url_for('income') }}" class="space-y-4">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1.5">Description</label>
                     <input type="text" name="description" required placeholder="e.g. Monthly Salary"
@@ -82,6 +83,7 @@
                 <div class="flex items-center gap-4 flex-shrink-0">
                     <span class="text-emerald-400 font-bold font-mono">₹{{ '%.2f'|format(i.amount) }}</span>
                     <form method="post" action="{{ url_for('delete_income', id=i.id) }}" class="opacity-0 group-hover:opacity-100 transition-opacity" onsubmit="return confirm('Delete this income entry?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition">Remove</button>
                     </form>
                 </div>
