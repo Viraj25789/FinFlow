@@ -10,7 +10,14 @@
     
     <form method="post" class="space-y-5">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                {% if admin_bootstrap_required %}
         <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Initial Admin Setup Token</label>
+            <input type="password" name="admin_bootstrap_token" required autocomplete="off" class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2.5 text-slate-100 focus:border-brand focus:outline-none transition text-sm">
+            <p class="text-xs text-slate-500 mt-1">Required only to create the first administrator account.</p>
+        </div>
+        {% endif %}
+<div>
             <label class="block text-xs font-medium text-slate-400 mb-1.5">Choose Username</label>
             <input type="text" name="username" required class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2.5 text-slate-100 focus:border-brand focus:outline-none transition text-sm">
         </div>
