@@ -23,6 +23,7 @@
         <section class="rounded-xl border border-brand/30 bg-slate-800 p-6 shadow-sm sticky top-24">
             <h2 class="text-lg font-bold mb-4 text-white border-b border-slate-700 pb-2">Add Expense</h2>
             <form method="post" action="{{ url_for('expense') }}" class="space-y-4">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1.5">Description</label>
                     <input name="description" required placeholder="e.g. Office Lunch" class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2.5 text-slate-100 focus:border-brand focus:outline-none transition text-sm" />
@@ -126,6 +127,7 @@
                                 <div class="inline-flex gap-3 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                                     <a class="text-sky-400 hover:text-sky-300 text-xs font-medium" href="{{ url_for('edit', id=e.id) }}">Edit</a>
                                     <form method="post" action="{{ url_for('delete', id=e.id) }}" onsubmit="return confirm('Delete this expense?');" class="inline">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                                         <button class="text-rose-400 hover:text-rose-300 text-xs font-medium">Delete</button>
                                     </form>
                                 </div>
