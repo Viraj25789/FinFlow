@@ -5,7 +5,7 @@ import calendar
 from datetime import date, datetime, timedelta
 from functools import wraps
 
-from flask import Flask, render_template, request, url_for, flash, redirect, Response, jsonify, abort, session, session
+from flask import Flask, render_template, request, url_for, flash, redirect, Response, jsonify, abort, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
