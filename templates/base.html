@@ -46,7 +46,10 @@
                     {% if current_user.is_admin %}
                     <a href="{{ url_for('admin_panel') }}" class="hover:text-rose-400 transition font-bold">Admin</a>
                     {% endif %}
-                    <a href="{{ url_for('logout') }}" class="text-slate-300 hover:text-white transition ml-4 px-4 py-1.5 border border-slate-600 rounded-md hover:bg-slate-700">Logout</a>
+                    <form method="post" action="{{ url_for('logout') }}" class="inline">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="text-slate-300 hover:text-white transition ml-4 px-4 py-1.5 border border-slate-600 rounded-md hover:bg-slate-700">Logout</button>
+                    </form>
                 {% else %}
                     <a href="{{ url_for('login') }}" class="text-slate-300 hover:text-white transition">Log In</a>
                     <a href="{{ url_for('register') }}" class="bg-brand text-slate-900 px-4 py-1.5 rounded-md font-bold hover:bg-sky-400 transition">Register</a>
