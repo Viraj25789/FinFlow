@@ -10,6 +10,7 @@
 
     <section class="rounded-xl border border-slate-700 bg-slate-800 p-6 shadow-sm">
         <form method="post" action="{{ url_for('profile') }}" class="space-y-6">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             
             <div class="space-y-4">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 border-b border-slate-700 pb-2">Account Details</h3>
