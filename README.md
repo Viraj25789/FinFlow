@@ -89,6 +89,10 @@ python -m unittest discover -s tests -v
 
 GitHub Actions runs these tests when application, template, test, dependency, or README files change.
 
+## Public deployment status
+
+This repository is currently documented for local use and automated tests. It is not ready for a reliable public demo yet: the application uses a local SQLite file, and the README's security checklist (including CSRF protection for state-changing forms) must be addressed before inviting public users. A hosted SQLite file may be temporary on common free web-hosting plans. Do not enter real financial information into a public demo.
+
 ## PDF export dependency
 
 WeasyPrint may require operating-system libraries in addition to the Python package. Follow the official WeasyPrint installation instructions for your operating system if PDF export cannot initialize.
