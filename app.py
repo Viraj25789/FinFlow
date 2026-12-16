@@ -645,13 +645,9 @@ def goals():
 # ── SYSTEM ADMINISTRATION ─────────────────────────────────────────────────────
 @app.route("/admin")
 @login_required
+@admin_required
 def admin_panel():
-    # 1. Strict Security Check (Replaces the old abort(403) logic)
-    if current_user.username != 'admin':
-        flash("Access Denied: You do not have admin privileges.", "error")
-        return redirect(url_for('index'))
-
-    # 2. Gather Platform Statistics
+    # Authorization is based on the user's stored admin role, not a username.
     total_users = User.query.count()
     total_expenses = db.session.query(func.sum(Expense.amount)).scalar() or 0
     total_incomes = db.session.query(func.sum(Income.amount)).scalar() or 0
@@ -681,14 +677,10 @@ def admin_panel():
 
 @app.route('/admin/delete_user/<int:id>', methods=['POST'])
 @login_required
+@admin_required
 def admin_delete_user(id):
-    # Strict Security Check
-    if current_user.username != 'admin':
-        flash("Access Denied.", "error")
-        return redirect(url_for('index'))
-
     user_to_delete = db.session.get(User, id)
-    if user_to_delete and user_to_delete.username != 'admin':
+    if user_to_delete and not user_to_delete.is_admin:
         # Delete all expenses and income associated with the user first
         Expense.query.filter_by(user_id=user_to_delete.id).delete()
         Income.query.filter_by(user_id=user_to_delete.id).delete()
