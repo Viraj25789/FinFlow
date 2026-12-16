@@ -551,9 +551,21 @@ def export_pdf():
 # ── AUTH ──────────────────────────────────────────────────────────────────────
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    # The first account must prove possession of a server-side bootstrap secret.
+    # Later accounts are regular users and can never self-assign admin access.
+    bootstrap_required = User.query.count() == 0
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
         password = request.form.get('password') or ''
+        if bootstrap_required:
+            configured_token = app.config.get('ADMIN_BOOTSTRAP_TOKEN')
+            supplied_token = request.form.get('admin_bootstrap_token') or ''
+            if not configured_token:
+                flash('Initial admin setup is disabled. Configure ADMIN_BOOTSTRAP_TOKEN on the server first.', 'error')
+                return redirect(url_for('register'))
+            if not secrets.compare_digest(supplied_token, configured_token):
+                flash('Invalid admin setup token.', 'error')
+                return redirect(url_for('register'))
         if not valid_username(username):
             flash('Use 3–30 characters: letters, numbers, dot, underscore, or hyphen.', 'error')
             return redirect(url_for('register'))
@@ -564,15 +576,13 @@ def register():
             flash('Username already exists.', 'error')
             return redirect(url_for('register'))
         hashed_pw = generate_password_hash(password, method='pbkdf2:sha256')
-        # First ever user becomes admin
-        is_admin = User.query.count() == 0
-        new_user = User(username=username, password_hash=hashed_pw, is_admin=is_admin)
+        new_user = User(username=username, password_hash=hashed_pw, is_admin=bootstrap_required)
         db.session.add(new_user)
         db.session.commit()
         login_user(new_user)
-        flash('Account created!', 'success')
+        flash('Admin account created!' if bootstrap_required else 'Account created!', 'success')
         return redirect(url_for('index'))
-    return render_template('register.html')
+    return render_template('register.html', admin_bootstrap_required=bootstrap_required)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
