@@ -9,6 +9,7 @@
     </div>
     
     <form method="post" class="space-y-5">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div>
             <label class="block text-xs font-medium text-slate-400 mb-1.5">Username</label>
             <input type="text" name="username" required class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2.5 text-slate-100 focus:border-brand focus:outline-none transition text-sm">
