@@ -1,0 +1,15 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Generated local databases (the existing tracked database is retained)
+instance/*.sqlite
+instance/*.sqlite3
+instance/*.db-journal
