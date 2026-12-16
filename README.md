@@ -93,7 +93,7 @@ GitHub Actions runs these tests when application, template, test, dependency, or
 
 ## Public deployment status
 
-This repository is currently documented for local use and automated tests. It is not ready for a reliable public demo yet: the application uses a local SQLite file, and the README's security checklist (including CSRF protection for state-changing forms) must be addressed before inviting public users. A hosted SQLite file may be temporary on common free web-hosting plans. Do not enter real financial information into a public demo.
+This repository is currently documented for local use and automated tests. It is not ready for a reliable public demo yet: the application uses a local SQLite file, and the remaining security checklist (including authentication rate limits, database migration and backup strategy, HTTPS configuration, and privacy review) must be addressed before inviting public users. CSRF tokens are now checked for every POST request, including logout. A hosted SQLite file may be temporary on common free web-hosting plans. Do not enter real financial information into a public demo.
 
 ## PDF export dependency
 
@@ -113,7 +113,7 @@ WeasyPrint may require operating-system libraries in addition to the Python pack
 - Expense categorization is keyword-based, not a trained AI model.
 - Monthly spending projection is a simple average-based estimate.
 - This is a portfolio project, not a regulated financial service.
-- Before public deployment, add CSRF protection to all state-changing forms, rate-limit authentication routes, configure HTTPS, and review privacy, backup, and production database settings.
+- CSRF protection is implemented for all POST requests. Before public deployment, rate-limit authentication routes, configure HTTPS, and review privacy, backup, and production database settings.
 
 ## License
 
