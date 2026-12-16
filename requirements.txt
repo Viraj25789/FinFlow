@@ -6,3 +6,4 @@ matplotlib
 WeasyPrint
 gunicorn
 numpy==1.26.4
+psycopg[binary]>=3.2,<4
