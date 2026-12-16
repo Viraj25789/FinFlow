@@ -2,6 +2,9 @@ import os
 import io
 import base64
 import calendar
+import csv
+import math
+import re
 import secrets
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -140,6 +143,30 @@ CATEGORIES     = ['Food', 'Transport', 'Rent', 'Utilities', 'Health', 'Other']
 INCOME_SOURCES = ['Salary', 'Freelance', 'Business', 'Investment', 'Gift', 'Other']
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+def valid_username(username):
+    """Allow simple usernames without whitespace or control characters."""
+    return bool(username and re.fullmatch(r"[A-Za-z0-9_.-]{3,30}", username))
+
+
+def parse_positive_amount(raw_value, maximum=1000000000):
+    """Parse a finite, positive monetary value within a safe upper bound."""
+    try:
+        amount = float(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(amount) or amount <= 0 or amount > maximum:
+        return None
+    return amount
+
+
+def csv_safe_cell(value):
+    """Prevent spreadsheet applications from evaluating user text as a formula."""
+    text = "" if value is None else str(value)
+    if text.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
 def parse_date(date_str):
     if not date_str:
         return None
@@ -322,11 +349,9 @@ def index():
 @login_required
 def income():
     if request.method == 'POST':
-        try:
-            amount = float(request.form.get("amount", 0))
-            if amount <= 0: raise ValueError
-        except ValueError:
-            flash("Invalid amount", "error")
+        amount = parse_positive_amount(request.form.get("amount"))
+        if amount is None:
+            flash("Enter a valid positive amount.", "error")
             return redirect(url_for("income"))
 
         description = request.form.get("description", "").strip()
@@ -361,11 +386,9 @@ def income():
 @login_required
 def expense():
     if request.method == 'POST':
-        try:
-            amount = float(request.form.get("amount", 0))
-            if amount <= 0: raise ValueError
-        except ValueError:
-            flash("Invalid amount", "error")
+        amount = parse_positive_amount(request.form.get("amount"))
+        if amount is None:
+            flash("Enter a valid positive amount.", "error")
             return redirect(url_for("expense"))
 
         description  = request.form.get("description", "").strip()
@@ -430,11 +453,9 @@ def edit(id):
         return redirect(url_for('expense'))
 
     if request.method == 'POST':
-        try:
-            amount = float(request.form.get("amount", 0))
-            if amount <= 0: raise ValueError
-        except ValueError:
-            flash("Invalid amount", "error")
+        amount = parse_positive_amount(request.form.get("amount"))
+        if amount is None:
+            flash("Enter a valid positive amount.", "error")
             return redirect(url_for('edit', id=id))
 
         e.description  = request.form.get("description", "").strip()
@@ -459,12 +480,20 @@ def export_csv():
                                   parse_date(request.args.get("end","")),
                                   request.args.get("category","").strip())
     expenses = q.order_by(Expense.date).all()
-    csv_data = "Date,Description,Category,Amount,Note,Recurring\n" + \
-               "\n".join([f"{e.date},{e.description},{e.category},{e.amount:.2f},"
-                          f"{e.note or ''},{'Yes' if e.is_recurring else 'No'}"
-                          for e in expenses])
-    return Response(csv_data, headers={"Content-Type": "text/csv",
-                    "Content-Disposition": "attachment; filename=expenses.csv"})
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["Date", "Description", "Category", "Amount", "Note", "Recurring"])
+    for expense_item in expenses:
+        writer.writerow([
+            expense_item.date.isoformat(),
+            csv_safe_cell(expense_item.description),
+            csv_safe_cell(expense_item.category),
+            f"{expense_item.amount:.2f}",
+            csv_safe_cell(expense_item.note),
+            "Yes" if expense_item.is_recurring else "No",
+        ])
+    return Response(output.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=expenses.csv"})
 
 @app.route("/export_pdf")
 @login_required
@@ -495,8 +524,14 @@ def export_pdf():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
+        if not valid_username(username):
+            flash('Use 3–30 characters: letters, numbers, dot, underscore, or hyphen.', 'error')
+            return redirect(url_for('register'))
+        if len(password) < 12:
+            flash('Password must contain at least 12 characters.', 'error')
+            return redirect(url_for('register'))
         if User.query.filter_by(username=username).first():
             flash('Username already exists.', 'error')
             return redirect(url_for('register'))
@@ -539,8 +574,12 @@ def profile():
         current_password= request.form.get('current_password')
         new_password    = request.form.get('new_password')
 
+        if new_username:
+            new_username = new_username.strip()
         if new_username and new_username != current_user.username:
-            if User.query.filter_by(username=new_username).first():
+            if not valid_username(new_username):
+                flash('Use 3–30 characters: letters, numbers, dot, underscore, or hyphen.', 'error')
+            elif User.query.filter_by(username=new_username).first():
                 flash('Username taken.', 'error')
             else:
                 current_user.username = new_username
@@ -550,6 +589,8 @@ def profile():
         if new_password:
             if not current_password or not check_password_hash(current_user.password_hash, current_password):
                 flash('Incorrect current password.', 'error')
+            elif len(new_password) < 12:
+                flash('New password must contain at least 12 characters.', 'error')
             else:
                 current_user.password_hash = generate_password_hash(new_password, method='pbkdf2:sha256')
                 db.session.commit()
