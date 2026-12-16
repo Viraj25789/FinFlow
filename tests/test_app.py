@@ -8,6 +8,27 @@ from app import SavingsGoal, User, ai_categorize, app, db, parse_date
 
 
 class FinFlowHelperTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        app.config.update(
+            TESTING=True,
+            SECRET_KEY="test-secret-key",
+            SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
+        )
+        with app.app_context():
+            db.create_all()
+
+    @classmethod
+    def tearDownClass(cls):
+        with app.app_context():
+            db.session.remove()
+            db.drop_all()
+
+    def setUp(self):
+        with app.app_context():
+            db.drop_all()
+            db.create_all()
+
     def test_parse_date_accepts_iso_date(self):
         self.assertEqual(parse_date("2026-11-20"), date(2026, 11, 20))
 
