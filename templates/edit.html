@@ -10,6 +10,7 @@
 
   <section class="rounded-xl border border-slate-700 bg-slate-800 p-6 shadow-sm">
     <form method="post" class="space-y-4">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-xs font-medium text-slate-400 mb-1.5">Description</label>
         <input name="description" value="{{ expense.description }}" required
