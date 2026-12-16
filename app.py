@@ -354,9 +354,12 @@ def income():
             flash("Enter a valid positive amount.", "error")
             return redirect(url_for("income"))
 
-        description = request.form.get("description", "").strip()
-        source      = request.form.get("source", "Other")
-        date_obj    = parse_date(request.form.get("date")) or date.today()
+        description = (request.form.get("description") or "").strip()
+        source = request.form.get("source", "Other")
+        if not description or len(description) > 120 or source not in INCOME_SOURCES:
+            flash("Enter a description (up to 120 characters) and choose a valid income source.", "error")
+            return redirect(url_for("income"))
+        date_obj = parse_date(request.form.get("date")) or date.today()
 
         db.session.add(Income(description=description, amount=amount,
                               source=source, date=date_obj,
@@ -391,10 +394,16 @@ def expense():
             flash("Enter a valid positive amount.", "error")
             return redirect(url_for("expense"))
 
-        description  = request.form.get("description", "").strip()
-        category     = request.form.get("category")
-        note         = request.form.get("note", "").strip()
+        description = (request.form.get("description") or "").strip()
+        category = request.form.get("category")
+        note = (request.form.get("note") or "").strip()
         is_recurring = bool(request.form.get("is_recurring"))
+        if not description or len(description) > 120 or len(note) > 255:
+            flash("Description is required (maximum 120 characters); note must be at most 255 characters.", "error")
+            return redirect(url_for("expense"))
+        if category not in CATEGORIES and category != "Auto":
+            flash("Choose a valid expense category.", "error")
+            return redirect(url_for("expense"))
 
         if category == "Auto":
             category = ai_categorize(description)
@@ -458,11 +467,20 @@ def edit(id):
             flash("Enter a valid positive amount.", "error")
             return redirect(url_for('edit', id=id))
 
-        e.description  = request.form.get("description", "").strip()
-        e.amount       = amount
-        e.category     = request.form.get("category")
-        e.date         = parse_date(request.form.get("date")) or date.today()
-        e.note         = request.form.get("note", "").strip()
+        description = (request.form.get("description") or "").strip()
+        category = request.form.get("category")
+        note = (request.form.get("note") or "").strip()
+        if not description or len(description) > 120 or len(note) > 255:
+            flash("Description is required (maximum 120 characters); note must be at most 255 characters.", "error")
+            return redirect(url_for('edit', id=id))
+        if category not in CATEGORIES:
+            flash("Choose a valid expense category.", "error")
+            return redirect(url_for('edit', id=id))
+        e.description = description
+        e.amount = amount
+        e.category = category
+        e.date = parse_date(request.form.get("date")) or date.today()
+        e.note = note
         e.is_recurring = bool(request.form.get("is_recurring"))
         db.session.commit()
         flash("Updated successfully", "success")
@@ -604,7 +622,10 @@ def profile():
 def budget():
     if request.method == 'POST':
         category = request.form.get("category")
-        limit    = float(request.form.get("limit"))
+        limit = parse_positive_amount(request.form.get("limit"))
+        if category not in CATEGORIES or limit is None:
+            flash("Choose a valid category and enter a positive budget limit.", "error")
+            return redirect(url_for("budget"))
         existing = Budget.query.filter_by(user_id=current_user.id, category=category).first()
         if existing:
             existing.limit = limit
@@ -662,13 +683,11 @@ def goals():
         action = request.form.get("action")
 
         if action == "add":
-            try:
-                target = float(request.form.get("target", 0))
-                if target <= 0: raise ValueError
-            except ValueError:
-                flash("Invalid target amount", "error")
+            target = parse_positive_amount(request.form.get("target"))
+            title = (request.form.get("title") or "").strip()
+            if target is None or not title or len(title) > 100:
+                flash("Enter a goal title (up to 100 characters) and a positive target.", "error")
                 return redirect(url_for("goals"))
-            title    = request.form.get("title", "").strip()
             deadline = parse_date(request.form.get("deadline"))
             db.session.add(SavingsGoal(title=title, target=target,
                                        deadline=deadline, user_id=current_user.id))
@@ -676,21 +695,19 @@ def goals():
             flash(f"Goal '{title}' created!", "success")
 
         elif action == "deposit":
-            goal_id = int(request.form.get("goal_id", 0))
+            goal_id = request.form.get("goal_id", type=int) or 0
             g = db.session.get(SavingsGoal, goal_id)
             if g and g.user_id == current_user.id:
-                try:
-                    amount = float(request.form.get("deposit_amount", 0))
-                    if amount <= 0: raise ValueError
-                except ValueError:
-                    flash("Invalid deposit amount", "error")
+                amount = parse_positive_amount(request.form.get("deposit_amount"))
+                if amount is None:
+                    flash("Enter a valid positive deposit amount.", "error")
                     return redirect(url_for("goals"))
                 g.saved = min(g.saved + amount, g.target)
                 db.session.commit()
                 flash(f"Added Rs.{amount:.0f} to '{g.title}'", "success")
 
         elif action == "delete":
-            goal_id = int(request.form.get("goal_id", 0))
+            goal_id = request.form.get("goal_id", type=int) or 0
             g = db.session.get(SavingsGoal, goal_id)
             if g and g.user_id == current_user.id:
                 db.session.delete(g)
