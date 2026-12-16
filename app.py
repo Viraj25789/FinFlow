@@ -5,7 +5,7 @@ import calendar
 from datetime import date, datetime, timedelta
 from functools import wraps
 
-from flask import Flask, render_template, request, url_for, flash, redirect, Response, jsonify, abort, session
+from flask import Flask, render_template, request, url_for, flash, redirect, Response, jsonify, abort, session, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
@@ -37,6 +37,28 @@ app.config['SESSION_COOKIE_SECURE'] = os.environ.get(
 ).lower() == 'true'
 
 db = SQLAlchemy(app)
+
+# ── CSRF protection ──────────────────────────────────────────────────────────
+def _csrf_token():
+    """Create or reuse a random token tied to the visitor's session."""
+    if '_csrf_token' not in session:
+        session['_csrf_token'] = secrets.token_urlsafe(32)
+    return session['_csrf_token']
+
+
+@app.before_request
+def protect_state_changing_requests():
+    if request.method == 'POST':
+        expected = session.get('_csrf_token', '')
+        supplied = request.form.get('_csrf_token', '')
+        if not expected or not supplied or not secrets.compare_digest(expected, supplied):
+            return 'Invalid or missing CSRF token.', 400
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {'csrf_token': _csrf_token}
+
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -501,7 +523,7 @@ def login():
         flash('Incorrect username or password.', 'error')
     return render_template('login.html')
 
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 @login_required
 def logout():
     logout_user()
