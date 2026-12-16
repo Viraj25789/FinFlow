@@ -112,9 +112,6 @@ class SavingsGoal(db.Model):
     def remaining(self):
         return max(float(self.target) - float(self.saved), 0.0)
 
-with app.app_context():
-    db.create_all()
-
 # ── Constants ─────────────────────────────────────────────────────────────────
 CATEGORIES     = ['Food', 'Transport', 'Rent', 'Utilities', 'Health', 'Other']
 INCOME_SOURCES = ['Salary', 'Freelance', 'Business', 'Investment', 'Gift', 'Other']
