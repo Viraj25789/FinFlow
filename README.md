@@ -25,6 +25,8 @@ FinFlow/
 ├── app.py
 ├── instance/             # SQLite database is created here at runtime
 ├── templates/            # Jinja HTML templates
+├── tests/                # Automated application tests
+├── .github/workflows/    # GitHub Actions test workflow
 └── requirements.txt
 ```
 
@@ -75,7 +77,17 @@ python app.py
 
 Open http://127.0.0.1:5000 in your browser. The SQLite database and tables are created automatically in `instance/expenses.db`.
 
-The first registered account is assigned the administrator role. Register that account first in a fresh local database.
+The first registered account is assigned the administrator role. Register that account first in a fresh local database. Administrative access is checked using this stored role, not the account's username.
+
+## Automated tests
+
+Run the test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs these tests when application, template, test, dependency, or README files change.
 
 ## PDF export dependency
 
