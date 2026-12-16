@@ -38,7 +38,7 @@ class FinFlowHelperTests(unittest.TestCase):
             self.assertEqual(response.status_code, 302, path)
             self.assertIn("/login", response.headers["Location"])
 
-    def test_non_admin_cannot_open_admin_panel_even_if_username_is_admin(self):
+    def test_non_admin_cannot_open_admin_panel_or_delete_users(self):
         app.config.update(TESTING=True)
         username = f"role_test_{uuid.uuid4().hex}"
         with app.app_context():
