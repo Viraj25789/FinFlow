@@ -1,5 +1,7 @@
 # FinFlow — Personal Finance Tracker
 
+![FinFlow tests](https://github.com/Viraj25789/FinFlow/actions/workflows/finflow-tests.yml/badge.svg)
+
 FinFlow is a Flask application for recording personal income and expenses, monitoring budgets, and tracking savings goals. It uses a per-user SQLite database model so each account sees its own financial records.
 
 ## Features
