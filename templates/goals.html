@@ -11,6 +11,7 @@
     <section class="lg:col-span-1 rounded-xl border border-slate-700 bg-slate-800 p-6 h-fit shadow-sm">
         <h2 class="text-lg font-bold mb-4 text-brand border-b border-slate-700 pb-2">Create Target</h2>
         <form method="post" action="{{ url_for('goals') }}" class="space-y-4">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="add">
             <div>
                 <label class="block text-xs font-medium text-slate-400 mb-1.5">Goal Title</label>
@@ -42,6 +43,7 @@
                         </p>
                     </div>
                     <form method="post" action="{{ url_for('goals') }}" onsubmit="return confirm('Delete goal: {{ g.title }}?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="goal_id" value="{{ g.id }}">
                         <button type="submit" class="text-xs text-slate-400 hover:text-rose-400 font-medium transition">Remove</button>
@@ -61,6 +63,7 @@
 
                 {% if g.percent < 100 %}
                 <form method="post" action="{{ url_for('goals') }}" class="flex gap-3 bg-slate-900/50 p-3 rounded-lg border border-slate-700">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="deposit">
                     <input type="hidden" name="goal_id" value="{{ g.id }}">
                     <input type="number" name="deposit_amount" step="0.01" min="0.01" placeholder="Add funds (₹)" required class="flex-1 rounded-md bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm text-slate-100 focus:border-brand focus:outline-none transition">
