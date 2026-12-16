@@ -1,7 +1,10 @@
 import unittest
+import uuid
 from datetime import date
 
-from app import SavingsGoal, ai_categorize, app, parse_date
+from werkzeug.security import generate_password_hash
+
+from app import SavingsGoal, User, ai_categorize, app, db, parse_date
 
 
 class FinFlowHelperTests(unittest.TestCase):
@@ -34,6 +37,38 @@ class FinFlowHelperTests(unittest.TestCase):
             response = client.get(path)
             self.assertEqual(response.status_code, 302, path)
             self.assertIn("/login", response.headers["Location"])
+
+    def test_non_admin_cannot_open_admin_panel_even_if_username_is_admin(self):
+        app.config.update(TESTING=True)
+        username = f"role_test_{uuid.uuid4().hex}"
+        with app.app_context():
+            user = User(
+                username=username,
+                password_hash=generate_password_hash("test-password"),
+                is_admin=False,
+            )
+            db.session.add(user)
+            db.session.commit()
+            user_id = user.id
+
+        try:
+            client = app.test_client()
+            login_response = client.post(
+                "/login",
+                data={"username": username, "password": "test-password"},
+            )
+            self.assertEqual(login_response.status_code, 302)
+            self.assertEqual(client.get("/admin").status_code, 403)
+            self.assertEqual(
+                client.post("/admin/delete_user/1").status_code, 403
+            )
+        finally:
+            with app.app_context():
+                test_user = db.session.get(User, user_id)
+                if test_user is not None:
+                    db.session.delete(test_user)
+                    db.session.commit()
+                db.session.remove()
 
 
 if __name__ == "__main__":
