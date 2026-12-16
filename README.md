@@ -18,7 +18,7 @@ FinFlow is a Flask application for recording personal income and expenses, monit
 
 ## Technology
 
-Python, Flask, Flask-SQLAlchemy, SQLite, Flask-Login, Matplotlib, WeasyPrint, Jinja templates, and Tailwind CSS (CDN).
+Python, Flask, Flask-SQLAlchemy, SQLite for local development or PostgreSQL for hosting, Flask-Login, Matplotlib, WeasyPrint, Jinja templates, and Tailwind CSS (CDN).
 
 ## Project structure
 
@@ -77,7 +77,7 @@ export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 python app.py
 ```
 
-Open http://127.0.0.1:5000 in your browser. The SQLite database and tables are created automatically in `instance/expenses.db`.
+Open http://127.0.0.1:5000 in your browser. The SQLite database and missing tables are created automatically in `instance/expenses.db`. Set `DATABASE_URL` to a PostgreSQL connection URL to use a managed database instead. FinFlow creates missing tables at startup; it does not currently run schema migrations.
 
 The first registered account is assigned the administrator role. Register that account first in a fresh local database. Administrative access is checked using this stored role, not the account's username.
 
@@ -104,12 +104,13 @@ WeasyPrint may require operating-system libraries in addition to the Python pack
 | Variable | Purpose |
 |---|---|
 | `SECRET_KEY` | Flask session signing key. Set a stable, private value for each deployment. |
+| `DATABASE_URL` | Optional PostgreSQL connection URL for persistent hosting. When absent, FinFlow uses the local SQLite file. |
 | `SESSION_COOKIE_SECURE` | Set to `true` when serving over HTTPS. Defaults to `false` for local development. |
 | `FLASK_DEBUG` | Set to `true` only for local debugging. Defaults to `false`. |
 
 ## Important limitations
 
-- SQLite is suitable for local demonstration and light usage; a multi-user public deployment should use a managed database and an appropriate backup strategy.
+- SQLite is intended for local demonstration. Public hosting should use a managed PostgreSQL database, backups, and a tested restore process. Set `DATABASE_URL` to the provider's private connection string.
 - Expense categorization is keyword-based, not a trained AI model.
 - Monthly spending projection is a simple average-based estimate.
 - This is a portfolio project, not a regulated financial service.
