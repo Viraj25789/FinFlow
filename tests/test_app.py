@@ -1,4 +1,5 @@
 import unittest
+import re
 import uuid
 from datetime import date
 
@@ -8,6 +9,14 @@ from app import SavingsGoal, User, ai_categorize, app, db, parse_date
 
 
 class FinFlowHelperTests(unittest.TestCase):
+    @staticmethod
+    def csrf_token(client):
+        response = client.get('/login')
+        match = re.search(rb'name="_csrf_token" value="([^"]+)"', response.data)
+        if not match:
+            raise AssertionError("CSRF token was not rendered in the login form")
+        return match.group(1).decode()
+
     @classmethod
     def setUpClass(cls):
         app.config.update(
@@ -59,6 +68,13 @@ class FinFlowHelperTests(unittest.TestCase):
             self.assertEqual(response.status_code, 302, path)
             self.assertIn("/login", response.headers["Location"])
 
+    def test_post_without_csrf_token_is_rejected(self):
+        response = app.test_client().post('/login', data={
+            "username": "nobody", "password": "wrong-password"
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"CSRF token", response.data)
+
     def test_non_admin_cannot_open_admin_panel_or_delete_users(self):
         app.config.update(TESTING=True)
         username = f"role_test_{uuid.uuid4().hex}"
@@ -74,14 +90,15 @@ class FinFlowHelperTests(unittest.TestCase):
 
         try:
             client = app.test_client()
+            token = self.csrf_token(client)
             login_response = client.post(
                 "/login",
-                data={"username": username, "password": "test-password"},
+                data={"_csrf_token": token, "username": username, "password": "test-password"},
             )
             self.assertEqual(login_response.status_code, 302)
             self.assertEqual(client.get("/admin").status_code, 403)
             self.assertEqual(
-                client.post("/admin/delete_user/1").status_code, 403
+                client.post("/admin/delete_user/1", data={"_csrf_token": token}).status_code, 403
             )
         finally:
             with app.app_context():
