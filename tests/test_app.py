@@ -5,7 +5,7 @@ from datetime import date
 
 from werkzeug.security import generate_password_hash
 
-from app import SavingsGoal, User, ai_categorize, app, db, parse_date
+from app import SavingsGoal, User, ai_categorize, app, csv_safe_cell, db, parse_date, parse_positive_amount, valid_username
 
 
 class FinFlowHelperTests(unittest.TestCase):
@@ -37,6 +37,22 @@ class FinFlowHelperTests(unittest.TestCase):
         with app.app_context():
             db.drop_all()
             db.create_all()
+
+    def test_username_validation(self):
+        self.assertTrue(valid_username("viraj_257"))
+        self.assertFalse(valid_username("ab"))
+        self.assertFalse(valid_username("bad name"))
+        self.assertFalse(valid_username("name/other"))
+
+    def test_positive_amount_validation_rejects_invalid_values(self):
+        self.assertEqual(parse_positive_amount("125.50"), 125.50)
+        for value in ("0", "-1", "nan", "inf", "not-a-number", None):
+            self.assertIsNone(parse_positive_amount(value))
+
+    def test_csv_formula_injection_is_neutralized(self):
+        self.assertEqual(csv_safe_cell("=1+1"), "'=1+1")
+        self.assertEqual(csv_safe_cell("  @SUM(A1:A2)"), "'  @SUM(A1:A2)")
+        self.assertEqual(csv_safe_cell("Groceries"), "Groceries")
 
     def test_parse_date_accepts_iso_date(self):
         self.assertEqual(parse_date("2026-11-20"), date(2026, 11, 20))
