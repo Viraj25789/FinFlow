@@ -29,7 +29,17 @@ instance_path = os.path.join(basedir, 'instance')
 if not os.path.exists(instance_path):
     os.makedirs(instance_path)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(instance_path, 'expenses.db')
+# Keep SQLite for local development; use a managed PostgreSQL URL in hosting.
+database_url = os.environ.get('DATABASE_URL')
+if database_url and database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql+psycopg://', 1)
+elif database_url and database_url.startswith('postgresql://'):
+    database_url = database_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url or (
+    'sqlite:///' + os.path.join(instance_path, 'expenses.db')
+)
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {'pool_pre_ping': True}
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # Set SECRET_KEY in the deployment environment. A temporary random key keeps
 # local development usable without shipping a predictable signing secret.
@@ -860,6 +870,11 @@ def api_incomes():
             "date"       : i.date.isoformat(),
         } for i in incomes]
     })
+
+# Create missing tables on startup. This does not alter or migrate existing tables.
+with app.app_context():
+    db.create_all()
+
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true")
