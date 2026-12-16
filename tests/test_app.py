@@ -95,6 +95,32 @@ class FinFlowHelperTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn(b"CSRF token", response.data)
 
+    def test_first_registration_requires_server_bootstrap_token(self):
+        app.config['ADMIN_BOOTSTRAP_TOKEN'] = 'test-bootstrap-secret'
+        client = app.test_client()
+        token = self.csrf_token(client)
+        client.post('/register', data={
+            '_csrf_token': token, 'username': 'first_admin',
+            'password': 'long-enough-password', 'admin_bootstrap_token': 'wrong-token',
+        })
+        with app.app_context():
+            self.assertEqual(User.query.count(), 0)
+
+    def test_first_registration_with_token_creates_admin(self):
+        app.config['ADMIN_BOOTSTRAP_TOKEN'] = 'test-bootstrap-secret'
+        client = app.test_client()
+        token = self.csrf_token(client)
+        response = client.post('/register', data={
+            '_csrf_token': token, 'username': 'first_admin',
+            'password': 'long-enough-password', 'admin_bootstrap_token': 'test-bootstrap-secret',
+        })
+        self.assertEqual(response.status_code, 302)
+        with app.app_context():
+            first_user = User.query.filter_by(username='first_admin').first()
+            self.assertIsNotNone(first_user)
+            self.assertTrue(first_user.is_admin)
+        app.config.pop('ADMIN_BOOTSTRAP_TOKEN', None)
+
     def test_non_admin_cannot_open_admin_panel_or_delete_users(self):
         app.config.update(TESTING=True)
         username = f"role_test_{uuid.uuid4().hex}"
