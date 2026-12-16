@@ -71,6 +71,7 @@
                     <td class="px-5 py-4 text-center">
                         {% if not s.user.is_admin %}
                         <form method="post" action="{{ url_for('admin_delete_user', id=s.user.id) }}" onsubmit="return confirm('Permanently delete user {{ s.user.username }} and ALL their data?')">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition border border-slate-700 hover:border-rose-500/30 px-3 py-1.5 rounded-md">Delete</button>
                         </form>
                         {% else %}
