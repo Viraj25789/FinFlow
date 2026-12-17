@@ -231,6 +231,10 @@ def generate_chart_image(labels, values, title):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode('utf-8')
 
+@app.route('/health')
+def health_check():
+    return jsonify({'status': 'ok'}), 200
+
 # ── MAIN DASHBOARD ────────────────────────────────────────────────────────────
 @app.route("/")
 @login_required
