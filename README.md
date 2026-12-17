@@ -127,6 +127,7 @@ GitHub Actions runs the test suite on relevant pushes and pull requests. The lat
 ## Limitations and security notes
 
 - This is a portfolio demo, not a regulated financial service. Do not use it for real financial records.
+- A SQLite database file is already tracked at `instance/expenses.db`; because this repository is public, anyone can download its contents. Review that file for test accounts or personal records before sharing the repository. Do not put real financial or personal data in it.
 - Authentication rate limiting currently uses in-memory storage. Limits reset on process restart and are not shared across multiple instances.
 - Database backups and a tested restore process are not configured as part of this repository.
 - Schema changes are not managed through migrations yet.
