@@ -2,30 +2,37 @@
 
 ![FinFlow tests](https://github.com/Viraj25789/FinFlow/actions/workflows/finflow-tests.yml/badge.svg)
 
-FinFlow is a Flask application for recording personal income and expenses, monitoring budgets, and tracking savings goals. It uses a per-user SQLite database model so each account sees its own financial records.
+FinFlow is a Flask-based personal finance tracker for recording income and expenses, setting category budgets, tracking savings goals, and reviewing monthly financial activity.
+
+**Live demo:** https://finflow-rtk1.onrender.com
+
+> Portfolio demonstration only. Do not enter real financial or banking information.
 
 ## Features
 
-- User registration, login, logout, and profile/password updates.
-- Expense records with categories, notes, dates, and recurring flags.
+- Account registration, login, logout, and profile/password updates.
+- Expense tracking with categories, notes, dates, and recurring flags.
 - Rule-based expense category suggestions from descriptions.
 - Income tracking by source.
-- Monthly dashboard with income, expenses, net balance, trends, and category summaries.
+- Dashboard with income, expenses, balance, monthly trends, and category summaries.
 - Category budgets and savings goals with deposits.
 - CSV and PDF report exports.
 - Admin overview and user management.
 - Authenticated JSON endpoints for expense, income, and summary data.
+- CSRF protection for state-changing form submissions.
+- Authentication rate limits on registration and login.
 
 ## Technology
 
-Python, Flask, Flask-SQLAlchemy, SQLite for local development or PostgreSQL for hosting, Flask-Login, Matplotlib, WeasyPrint, Jinja templates, and Tailwind CSS (CDN).
+Python, Flask, Flask-SQLAlchemy, Flask-Login, Flask-Limiter, PostgreSQL (hosted), SQLite (local development), Matplotlib, WeasyPrint, Jinja templates, and Tailwind CSS via CDN.
 
 ## Project structure
 
 ```text
 FinFlow/
 ├── app.py
-├── instance/             # SQLite database is created here at runtime
+├── Dockerfile
+├── instance/             # Local SQLite database directory
 ├── templates/            # Jinja HTML templates
 ├── tests/                # Automated application tests
 ├── .github/workflows/    # GitHub Actions test workflow
@@ -42,7 +49,7 @@ Create and activate a virtual environment:
 python -m venv .venv
 ```
 
-Windows:
+Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -54,14 +61,14 @@ macOS / Linux:
 source .venv/bin/activate
 ```
 
-Install Python dependencies:
+Install dependencies:
 
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Set a private session signing key before starting the application.
+Set a private session key and start the app:
 
 Windows PowerShell:
 
@@ -77,44 +84,55 @@ export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 python app.py
 ```
 
-Open http://127.0.0.1:5000 in your browser. The SQLite database and missing tables are created automatically in `instance/expenses.db`. Set `DATABASE_URL` to a PostgreSQL connection URL to use a managed database instead. FinFlow creates missing tables at startup; it does not currently run schema migrations.
+Open http://127.0.0.1:5000. Without `DATABASE_URL`, FinFlow uses a local SQLite database at `instance/expenses.db`.
 
-The first registered account is assigned the administrator role. Register that account first in a fresh local database. Administrative access is checked using this stored role, not the account's username.
+## Configuration
+
+Set these values in your deployment environment. Never commit secrets to Git.
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Stable, private Flask session-signing key. |
+| `DATABASE_URL` | PostgreSQL connection URL for hosted persistence; optional for local SQLite development. |
+| `ADMIN_BOOTSTRAP_TOKEN` | One-time setup secret required when creating the first account in a fresh database. Keep it private. |
+| `SESSION_COOKIE_SECURE` | Set to `true` when serving over HTTPS. |
+| `FLASK_DEBUG` | Keep `false` in hosted environments. |
+
+The first account in a fresh database becomes the administrator only after the bootstrap token is validated. Later registrations create regular accounts. Admin access is based on the stored user role, not the username.
+
+## Deployment
+
+The live demo is deployed as a Docker-based Render web service and uses a managed Neon PostgreSQL database. The service exposes an unprotected `/health` endpoint for platform health checks.
+
+For a new deployment:
+1. Configure the environment variables listed above.
+2. Set `DATABASE_URL` to a managed PostgreSQL connection string.
+3. Configure the host to build from the repository's `Dockerfile`.
+4. Use `/health` as the health-check path.
+5. Set `SESSION_COOKIE_SECURE=true` when HTTPS is enabled.
+6. Create the initial administrator using the private bootstrap token.
+
+The application currently creates missing tables at startup with SQLAlchemy `create_all()`; it does not yet use schema migrations. Plan and test migrations before changing existing production schemas.
 
 ## Automated tests
 
-Run the test suite from the repository root:
+Run from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs these tests when application, template, test, dependency, or README files change.
+GitHub Actions runs the test suite on relevant pushes and pull requests. The latest deployed commit's test workflow completed successfully.
 
-## Public deployment status
+## Limitations and security notes
 
-This repository is currently documented for local use and automated tests. It is not ready for a reliable public demo yet: the application uses a local SQLite file, and the remaining security checklist (including authentication rate limits, database migration and backup strategy, HTTPS configuration, and privacy review) must be addressed before inviting public users. CSRF tokens are now checked for every POST request, including logout. A hosted SQLite file may be temporary on common free web-hosting plans. Do not enter real financial information into a public demo.
-
-## PDF export dependency
-
-WeasyPrint may require operating-system libraries in addition to the Python package. Follow the official WeasyPrint installation instructions for your operating system if PDF export cannot initialize.
-
-## Configuration
-
-| Variable | Purpose |
-|---|---|
-| `SECRET_KEY` | Flask session signing key. Set a stable, private value for each deployment. |
-| `DATABASE_URL` | Optional PostgreSQL connection URL for persistent hosting. When absent, FinFlow uses the local SQLite file. |
-| `SESSION_COOKIE_SECURE` | Set to `true` when serving over HTTPS. Defaults to `false` for local development. |
-| `FLASK_DEBUG` | Set to `true` only for local debugging. Defaults to `false`. |
-
-## Important limitations
-
-- SQLite is intended for local demonstration. Public hosting should use a managed PostgreSQL database, backups, and a tested restore process. Set `DATABASE_URL` to the provider's private connection string.
+- This is a portfolio demo, not a regulated financial service. Do not use it for real financial records.
+- Authentication rate limiting currently uses in-memory storage. Limits reset on process restart and are not shared across multiple instances.
+- Database backups and a tested restore process are not configured as part of this repository.
+- Schema changes are not managed through migrations yet.
 - Expense categorization is keyword-based, not a trained AI model.
 - Monthly spending projection is a simple average-based estimate.
-- This is a portfolio project, not a regulated financial service.
-- CSRF protection is implemented for all POST requests. Before public deployment, rate-limit authentication routes, configure HTTPS, and review privacy, backup, and production database settings.
+- Review privacy, operational monitoring, backups, and production security before any real-world use.
 
 ## License
 
