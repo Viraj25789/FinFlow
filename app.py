@@ -49,6 +49,7 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # Set SECRET_KEY in the deployment environment. A temporary random key keeps
 # local development usable without shipping a predictable signing secret.
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or os.urandom(32)
+app.config['ADMIN_BOOTSTRAP_TOKEN'] = os.environ.get('ADMIN_BOOTSTRAP_TOKEN')
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = os.environ.get(
