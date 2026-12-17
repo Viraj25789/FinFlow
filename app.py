@@ -13,6 +13,8 @@ from flask import Flask, render_template, request, url_for, flash, redirect, Res
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import matplotlib
@@ -22,6 +24,9 @@ import matplotlib.pyplot as plt
 from weasyprint import HTML
 
 app = Flask(__name__)
+
+# In-memory rate limits protect authentication endpoints on the public demo.
+limiter = Limiter(get_remote_address, app=app, default_limits=[], storage_uri='memory://')
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 basedir = os.path.abspath(os.path.dirname(__file__))
@@ -550,6 +555,7 @@ def export_pdf():
 
 # ── AUTH ──────────────────────────────────────────────────────────────────────
 @app.route('/register', methods=['GET', 'POST'])
+@limiter.limit('5 per minute')
 def register():
     # The first account must prove possession of a server-side bootstrap secret.
     # Later accounts are regular users and can never self-assign admin access.
@@ -585,6 +591,7 @@ def register():
     return render_template('register.html', admin_bootstrap_required=bootstrap_required)
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit('5 per minute')
 def login():
     if request.method == 'POST':
         username = request.form.get('username')
